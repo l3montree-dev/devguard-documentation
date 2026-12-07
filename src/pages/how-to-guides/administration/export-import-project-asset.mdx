@@ -1,0 +1,198 @@
+---
+title: Export and Import a Project or Asset
+description: "Move a DevGuard project or asset with its full vulnerability history from one DevGuard instance to another: export it via the API and import it with devguard-cli."
+seo:
+  robots: index,follow
+  og:
+    image: /og-image.png
+    type: article
+  schema:
+    type: TechArticle
+  keyword_primary: export import project
+lang: en-US
+ignoreChecks: null
+---
+import { Callout, DocSteps as Steps } from '@document-writing-tools/kernux-theme'
+import { DocTabs as Tabs } from '@document-writing-tools/kernux-theme'
+
+# Export and Import a Project or Asset
+
+You can move a project or an asset from one DevGuard instance to another - for example from [app.devguard.org](https://app.devguard.org) into your own self-hosted or local instance. The export is a single archive that contains the entity and everything below it. You import the archive with the `devguard-cli` on the target instance.
+
+## What Is Transferred
+
+| Export | Contents |
+|--------|----------|
+| **Project** | The project, all its sub projects and all their assets, including everything listed for an asset |
+| **Asset** | The asset, its branches and tags, artifacts, SBOMs, dependency vulnerabilities, first-party vulnerabilities, license risks, security advisories, VEX rules, attestations, external references, labels and the complete vulnerability event history |
+
+Entities **above** the exported one are never part of the archive. A project export does not contain the organization, an asset export does not contain the project. Organization and project labels are not exported with a project or asset.
+
+The following data is instance specific and is **not** transferred:
+
+- Members and their roles. The user you pass as `--owner` becomes admin of the imported entity. Invite all other members again on the target instance.
+- Links to GitHub, GitLab or Jira integrations. Imported projects and assets are not connected to a repository or ticket system on the target instance, so connect them again if you need the integration.
+- Webhooks of the project or organization.
+
+## Prerequisites
+
+- **Same DevGuard version on both instances.** The archive is only valid for the database schema it was exported from. The import is rejected if the database schema versions differ.
+- **Admin rights** on the project or asset you want to export.
+- A [Personal Access Token](/getting-started/use-devguard-api) with the `manage` scope on the **source** instance.
+- Access to the **target** instance's database, either through the API container or with a Go toolchain and the database credentials.
+- An existing organization (for a project) or project (for an asset) on the target instance to import into.
+
+<Callout type="warning">
+  The archive contains all data of the exported entity, including vulnerability details and SBOMs. Treat it like a database backup and delete it once the import is done.
+</Callout>
+
+## Export and Import
+
+<Steps>
+
+### Export from the source instance
+
+Request the archive from the export endpoint of the project or asset. Replace the slugs with your own - they are the same as in the web UI URL.
+
+<Tabs items={['Project', 'Asset']}>
+<Tabs.Tab>
+
+```bash
+curl -fL -H "Authorization: Bearer dvg_<your-token>" \
+  -o my-project.tar \
+  https://api.devguard.org/api/v1/organizations/<org-slug>/projects/<project-slug>/export/
+```
+
+</Tabs.Tab>
+<Tabs.Tab>
+
+```bash
+curl -fL -H "Authorization: Bearer dvg_<your-token>" \
+  -o my-asset.tar \
+  https://api.devguard.org/api/v1/organizations/<org-slug>/projects/<project-slug>/assets/<asset-slug>/export/
+```
+
+</Tabs.Tab>
+</Tabs>
+
+For a self-hosted source instance, replace `https://api.devguard.org` with the URL of your DevGuard API.
+
+The export is taken from a consistent snapshot of the database, so scans running during the export do not leave the archive in a half-updated state.
+
+### Find the IDs on the target instance
+
+The import needs IDs instead of slugs:
+
+- **Owner ID** - the user who becomes admin of the imported project or asset. Log in to the target instance and call the `whoami` endpoint with a token of that user:
+
+  ```bash
+  curl -H "Authorization: Bearer dvg_<target-token>" \
+    http://localhost:8080/api/v1/whoami/
+  ```
+
+  The `actorId` in the response is the owner ID.
+
+- **Target ID** - the organization or project you import into. The `id` field is part of the API response for the organization or project:
+
+  ```bash
+  # organization id (target for a project import)
+  curl -H "Authorization: Bearer dvg_<target-token>" \
+    http://localhost:8080/api/v1/organizations/<org-slug>/
+
+  # project id (target for a sub project or asset import)
+  curl -H "Authorization: Bearer dvg_<target-token>" \
+    http://localhost:8080/api/v1/organizations/<org-slug>/projects/<project-slug>/
+  ```
+
+### Import into the target instance
+
+Run `devguard-cli data-transfer import` with the archive. What you pass depends on the archive type:
+
+| Archive | Required flags | Result |
+|---------|----------------|--------|
+| Project | `--type project --owner <id> --targetOrg <id>` | Imported as a root project in the organization |
+| Project | `--type project --owner <id> --targetProject <id>` | Imported as a sub project of the target project |
+| Asset | `--type asset --owner <id> --targetProject <id>` | Imported as an asset of the target project |
+
+The `devguard-cli` is bundled in the API container image and connects to the database configured through the `POSTGRES_*` environment variables of the container.
+
+<Tabs items={['Docker Compose', 'Kubernetes', 'From Source']}>
+<Tabs.Tab>
+
+```bash
+# Run from the devguard-docker-deployment repo
+docker compose -f compose.yaml cp my-project.tar devguard-api:/tmp/my-project.tar
+
+docker compose -f compose.yaml exec devguard-api devguard-cli data-transfer import /tmp/my-project.tar \
+  --type project \
+  --owner <owner-id> \
+  --targetOrg <org-id>
+
+docker compose -f compose.yaml exec devguard-api rm /tmp/my-project.tar
+```
+
+</Tabs.Tab>
+<Tabs.Tab>
+
+```bash
+kubectl exec -i -n devguard deployment/devguard-api-deployment -- \
+  sh -c 'cat > /tmp/my-project.tar' < my-project.tar
+
+kubectl exec -n devguard deployment/devguard-api-deployment -- \
+  devguard-cli data-transfer import /tmp/my-project.tar \
+  --type project \
+  --owner <owner-id> \
+  --targetOrg <org-id>
+
+kubectl exec -n devguard deployment/devguard-api-deployment -- rm /tmp/my-project.tar
+```
+
+</Tabs.Tab>
+<Tabs.Tab>
+
+Check out the DevGuard repository at the version the target instance runs and point the CLI to its database. The CLI also reads these variables from a `.env` file in the current directory.
+
+```bash
+export POSTGRES_USER=devguard
+export POSTGRES_PASSWORD=<password>
+export POSTGRES_HOST=localhost
+export POSTGRES_PORT=5432
+export POSTGRES_DB=devguard
+
+go run ./cmd/devguard-cli data-transfer import my-project.tar \
+  --type project \
+  --owner <owner-id> \
+  --targetOrg <org-id>
+```
+
+</Tabs.Tab>
+</Tabs>
+
+For an asset archive, use `--type asset` and `--targetProject <project-id>` instead.
+
+### Verify the import
+
+Reload the target organization or project in the web UI. The imported project or asset appears with its full vulnerability history.
+
+After the import DevGuard runs the asset pipeline for every imported asset in the background. Until it has finished, component metadata such as licenses and OpenSSF Scorecard data may be incomplete.
+
+</Steps>
+
+## Troubleshooting
+
+All rows are imported in a single transaction. If the import fails, nothing has been written and you can run it again after fixing the cause.
+
+| Error | Cause and fix |
+|-------|---------------|
+| `export schema version ... does not match database schema version ...` | The instances run different DevGuard versions. Upgrade the older instance and export again. |
+| `export version does not match DevGuard version` | The archive was created with an incompatible version of the data transfer. Export again with the same DevGuard version as the target. |
+| `archive contains a project export, expected a asset export` | `--type` does not match the archive. Pass the type the archive was exported as. |
+| `could not insert rows of ..., Key (...)=(...) already exists` | A slug or ID is already taken in the target, for example because the same project was imported before. Slugs are kept as they are. Rename or remove the existing entry and run the import again. |
+| `could not find target project` | The `--targetProject` ID does not exist on the target instance. |
+| `dirty database schema detected` | A migration on the target database failed. Fix the migration state before importing. |
+
+## Related Documentation
+
+- [Use DevGuard API with Personal Access Tokens](/getting-started/use-devguard-api)
+- [Backup & Restore](/how-to-guides/administration/backup-restore)
+- [Upgrade DevGuard](/how-to-guides/administration/upgrade-devguard)

@@ -4,6 +4,7 @@ export default {
     'deploy-with-docker': { title: 'Deploy with Docker Compose' },
     'deploy-with-cloudnativepg': { title: 'Deploy with CloudNativePG' },
     'backup-restore': { title: 'Backup & Restore' },
+    'export-import-project-asset': { title: 'Export & Import a Project or Asset' },
     'monitoring-metrics': { title: 'Monitoring & Metrics' },
     'upgrade-devguard': { title: 'Upgrade DevGuard' },
     'database-maintenance': { title: 'Database Maintenance' },
