@@ -1,6 +1,6 @@
 ---
 title: Export and Import a Project or Asset
-description: "Move a DevGuard project or asset with its full vulnerability history from one DevGuard instance to another: export it via the API and import it with devguard-cli."
+description: "Move a DevGuard project or asset with its full vulnerability history from one DevGuard instance to another: export it in the web UI or via the API and import it with devguard-cli."
 seo:
   robots: index,follow
   og:
@@ -17,7 +17,7 @@ import { DocTabs as Tabs } from '@document-writing-tools/kernux-theme'
 
 # Export and Import a Project or Asset
 
-You can move a project or an asset from one DevGuard instance to another - for example from [app.devguard.org](https://app.devguard.org) into your own self-hosted or local instance. The export is a single archive that contains the entity and everything below it. You import the archive with the `devguard-cli` on the target instance.
+You can move a project or an asset from one DevGuard instance to another - for example from [app.devguard.org](https://app.devguard.org) into your own self-hosted or local instance. The export is a single archive that contains the entity and everything below it. You create it in the DevGuard web UI or through the API. You import the archive with the `devguard-cli` on the target instance.
 
 ## What Is Transferred
 
@@ -26,7 +26,7 @@ You can move a project or an asset from one DevGuard instance to another - for e
 | **Project** | The project, all its sub projects and all their assets, including everything listed for an asset |
 | **Asset** | The asset, its branches and tags, artifacts, SBOMs, dependency vulnerabilities, first-party vulnerabilities, license risks, security advisories, VEX rules, attestations, external references, labels and the complete vulnerability event history |
 
-Entities **above** the exported one are never part of the archive. A project export does not contain the organization, an asset export does not contain the project. Organization and project labels are not exported with a project or asset.
+Entities **above** the exported one are never part of the archive. A project export does not contain the organization, an asset export does not contain the project.
 
 The following data is instance specific and is **not** transferred:
 
@@ -38,7 +38,7 @@ The following data is instance specific and is **not** transferred:
 
 - **Same DevGuard version on both instances.** The archive is only valid for the database schema it was exported from. The import is rejected if the database schema versions differ.
 - **Admin rights** on the project or asset you want to export.
-- A [Personal Access Token](/getting-started/use-devguard-api) with the `manage` scope on the **source** instance.
+- For an export through the API: a [Personal Access Token](/getting-started/use-devguard-api) with the `manage` scope on the **source** instance. An export in the web UI needs no token.
 - Access to the **target** instance's database, either through the API container or with a Go toolchain and the database credentials.
 - An existing organization (for a project) or project (for an asset) on the target instance to import into.
 
@@ -51,6 +51,18 @@ The following data is instance specific and is **not** transferred:
 <Steps>
 
 ### Export from the source instance
+
+You can export in the web UI or through the API. Both return the same archive.
+
+#### In the web UI
+
+1. Open the project or asset you want to export.
+2. Go to **Settings** > **Danger Zone**.
+3. Click **Export** next to **Export Group** (project) or **Export Repository** (asset).
+
+The browser downloads the archive as `devguard-export.tar`.
+
+#### Through the API
 
 Request the archive from the export endpoint of the project or asset. Replace the slugs with your own - they are the same as in the web UI URL.
 
