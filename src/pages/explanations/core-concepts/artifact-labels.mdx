@@ -1,0 +1,53 @@
+---
+title: DevGuard Artifact Labels
+description: "Understand DevGuard artifact labels: where labels are defined, which artifacts can use them, how contacts are resolved and how the overview filters by label."
+seo:
+  robots: index,follow
+  og:
+    image: /og-image.png
+    type: article
+  schema:
+    type: TechArticle
+  keyword_primary: artifact labels
+lang: en-US
+ignoreChecks: null
+---
+
+# Artifact Labels
+
+Artifact labels group artifacts across repositories, for example by product, team or environment. The organization and group **Overview** shows security statistics for all artifacts that carry the selected labels.
+
+## Labels Belong to Artifacts
+
+A label is attached to an [artifact](/explanations/core-concepts/artifacts), not to a group, repository or branch. Two artifacts of the same branch can carry different labels.
+
+## Where Labels Are Defined
+
+A label is defined on the organization, a group or a repository. It can be attached to every artifact below that level:
+
+| Defined on | Can be attached to |
+|---|---|
+| Organization | all artifacts of the organization |
+| Group | artifacts of the repositories in the group and its subgroups |
+| Repository | artifacts of the repository |
+
+A label has a name, an optional description and a color.
+
+## Filtering by Label
+
+The Overview matches labels by name. Labels with the same name on different levels count as one label. If you select several labels, the Overview includes only artifacts that carry all of them.
+
+## Contacts
+
+A contact names the person or team to reach about a repository. You set it on the organization, a group or a repository. A repository uses its own contact, otherwise the contact of the closest group, otherwise the organization's contact.
+
+Contacts are not attached to artifacts. Selecting a contact in the Overview filter includes the artifacts of all repositories that resolve to this contact. The impact search lists the contact next to each affected repository.
+
+Contacts are stored as labels with the prefix `contact=` and are hidden from the label settings.
+
+## Related Documentation
+
+- [Label Artifacts](/how-to-guides/vulnerability-management/label-artifacts) - Create labels and filter the overview
+- [Artifact Concept](/explanations/core-concepts/artifacts) - What an artifact is
+- [DevGuard Hierarchy](/explanations/core-concepts/organization-groups-repos) - Organization, groups and repositories
+- [Labels API](/reference/api/label) - Manage labels via REST
