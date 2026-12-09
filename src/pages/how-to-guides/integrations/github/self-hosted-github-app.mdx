@@ -1,6 +1,6 @@
 ---
 title: Create a GitHub App for Self-Hosted DevGuard
-description: "Create your own GitHub App for a self-hosted DevGuard instance, configure webhook and setup URLs, and connect it to the API and web frontend."
+description: "Create your own GitHub App for a self-hosted DevGuard instance, configure the webhook URL and redirect URI, and connect it to the API and web frontend."
 seo:
   robots: index,follow
   og:
@@ -35,8 +35,9 @@ Open [github.com/settings/apps/new](https://github.com/settings/apps/new) for a 
 | --- | --- |
 | GitHub App name | A unique name, for example `company-devguard`. You need this name later. |
 | Homepage URL | `https://devguard.example.com` |
-| Setup URL | `https://devguard.example.com/gh` |
-| Redirect on update | Enabled |
+| Redirect URI | `https://devguard.example.com/gh` |
+| Request user authorization (OAuth) during installation | Enabled |
+| Webhook Active | Enabled |
 | Webhook URL | `https://api.devguard.example.com/api/v1/webhook/` |
 | Webhook secret | A random string, for example the output of `openssl rand -hex 20` |
 
@@ -48,10 +49,14 @@ Set these permissions and events:
 Click on `Create GitHub App`.
 
 <Callout type="info">
-  The Setup URL points to the web frontend, the Webhook URL points to the API. If both are mixed up, the installation fails with `App Installation failed`.
+  The Redirect URI points to the web frontend, the Webhook URL points to the API. If both are mixed up, the installation fails with `App Installation failed`.
 </Callout>
 
-GitHub opens the `General` page of your new app. Note the `App ID`, you need it later.
+<Callout type="warning">
+  `Request user authorization (OAuth) during installation` must be enabled. DevGuard uses the authorization to verify that the user who finishes the installation has access to it on GitHub. Without it, every installation fails. You don't need a Setup URL, GitHub redirects to the Redirect URI after the installation.
+</Callout>
+
+GitHub opens the `General` page of your new app. Note the `App ID` and the `Client ID`, you need both later.
 
 ![General page of the GitHub App with the App ID](/screenshots/general-github-app-information.png)
 
@@ -61,9 +66,13 @@ Click on `Credentials` in the sidebar, open the `Key pairs` tab, and click on `N
 
 ![Credentials page of the GitHub App with the New key button](/screenshots/github-app-private-key.png)
 
+### Generate a Client Secret
+
+On the `General` page of your app, click on `Generate a new client secret` in the `Client secrets` section. Copy the secret right away, GitHub shows it only once.
+
 ### Store the Credentials as Secrets
 
-Store the private key and the webhook secret as Kubernetes secrets:
+Store the private key, the webhook secret and the client secret as Kubernetes secrets:
 
 ```bash {ignore}
 kubectl create secret generic github-app-private-key \
@@ -72,19 +81,24 @@ kubectl create secret generic github-app-private-key \
 kubectl create secret generic github-app-webhook-secret \
   --from-literal=webhookSecret=<your-webhook-secret> \
   -n devguard
+kubectl create secret generic github-app-client-secret \
+  --from-literal=clientSecret=<your-client-secret> \
+  -n devguard
 ```
 
 ### Configure DevGuard
 
-The API needs the App ID and both secrets. The web frontend needs the app name to link to the correct installation page. Add both parts to your `values.yaml`:
+The API needs the App ID, the Client ID and all three secrets. The web frontend needs the app name to link to the correct installation page. Add both parts to your `values.yaml`:
 
 ```yaml
 api:
   github:
     enabled: true
     appId: "<your-app-id>"
+    clientId: "<your-client-id>"
     existingWebhookSecretSecretName: github-app-webhook-secret
     existingPrivateKeySecretName: github-app-private-key
+    existingClientSecretSecretName: github-app-client-secret
 
 web:
   githubAppName: company-devguard
@@ -99,6 +113,8 @@ Without Helm, set these environment variables instead:
 | API | `GITHUB_APP_ID` | The App ID |
 | API | `GITHUB_PRIVATE_KEY` | Path to the `.pem` file |
 | API | `GITHUB_WEBHOOK_SECRET` | The webhook secret |
+| API | `GITHUB_CLIENT_ID` | The Client ID |
+| API | `GITHUB_CLIENT_SECRET` | The client secret |
 | Web | `DEVGUARD_GITHUB_APP_NAME` | The app name |
 
 ### Install the App
@@ -109,7 +125,9 @@ Follow the [GitHub integration setup](/how-to-guides/integrations/github/setup-g
 
 ## Troubleshooting
 
-- **`could not read github app installation` in the API logs:** The installation webhook didn't reach your API. Open your app on GitHub, go to `Advanced` → `Recent Deliveries`, and check the response of the `installation` event.
+- **`bad_verification_code` in the API logs:** The OAuth code from GitHub is expired or was already used, for example because the `/gh` page was reloaded. Start the installation again from the organization settings.
+- **`GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET must be set` in the API logs:** The Client ID or the client secret is missing. Check the `values.yaml` or the environment variables of the API.
+- **`App Installation failed` right after the redirect:** `Request user authorization (OAuth) during installation` is disabled, so GitHub sends no code. Enable it in the settings of your GitHub App.
 - **Redirect to app.devguard.org after the installation:** `web.githubAppName` isn't set, so the frontend still uses the public `devguard-bot` app. Uninstall that app from your GitHub account or organization and install your own app.
 
 ## Related Documentation
