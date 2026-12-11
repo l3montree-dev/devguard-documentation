@@ -9,6 +9,7 @@ export default {
     attestations: { title: 'Attestations' },
     authentication: { title: 'Authentication' },
     compliance: { title: 'Compliance' },
+    'compliance-catalogs': { title: 'Compliance Catalogs' },
     'compliance-components': { title: 'Compliance Components' },
     'compliance-postures': { title: 'Compliance Postures' },
     components: { title: 'Components' },
