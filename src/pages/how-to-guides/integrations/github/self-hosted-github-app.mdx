@@ -91,7 +91,7 @@ kubectl create secret generic github-app-webhook-secret \
   --from-literal=webhookSecret=<your-webhook-secret> \
   -n devguard
 kubectl create secret generic github-app-client-secret \
-  --from-literal=clientSecret=<your-client-secret> \
+  --from-literal=secret=<your-client-secret> \
   -n devguard
 ```
 
@@ -128,15 +128,7 @@ Without Helm, set these environment variables instead:
 
 ### Use the App for Login (optional)
 
-DevGuard handles login through Ory Kratos. Kratos reads the client secret from the key `secret`, so store it again for Kratos:
-
-```bash {ignore}
-kubectl create secret generic github-login-client-secret \
-  --from-literal=secret=<your-client-secret> \
-  -n devguard
-```
-
-Add the provider to your `values.yaml`:
+DevGuard handles login through Ory Kratos. Kratos reads the client secret from the same `github-app-client-secret`, so add the provider to your `values.yaml`:
 
 ```yaml
 kratos:
@@ -146,7 +138,7 @@ kratos:
       - id: github
         provider: github-app
         clientId: "<your-client-id>"
-        existingClientSecretName: github-login-client-secret
+        existingClientSecretName: github-app-client-secret
 ```
 
 <Callout type="warning">
