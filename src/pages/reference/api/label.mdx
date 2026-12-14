@@ -19,7 +19,9 @@ import ApiTagPage from '@/components/ApiTagPage'
 
 The DevGuard Labels API lets you define labels and attach them to artifacts. You can create a label at the organization, project or asset level. Each level supports listing, creating, updating and deleting labels.
 
-A label has a `label` name, a `description` and a `backgroundColor` given as a hex color such as `#1f6feb`. To tag an artifact, send one or more label names in the `label` array of an `attach` request.
+A label has a `label` name, a `description` and a `backgroundColor` given as a hex color such as `#1f6feb`. To tag an artifact, send one or more label IDs in the `label` array of an `attach` request. A `detach` request with the same body removes them.
+
+The `stats/labels/` endpoints list the label names used in an organization or group, which the [Statistics API](/reference/api/statistics) accepts as filter. See [Artifact Labels](/explanations/core-concepts/artifact-labels).
 
 ---
 
