@@ -113,6 +113,21 @@ const config = withMarkdownWebBook({
                 permanent: true,
             },
             {
+                source: '/reference/api/compliance',
+                destination: '/reference/api/compliance-postures',
+                permanent: true,
+            },
+            {
+                source: '/reference/api/policies',
+                destination: '/reference',
+                permanent: true,
+            },
+            {
+                source: '/reference/api/releases',
+                destination: '/reference',
+                permanent: true,
+            },
+            {
                 source: '/reference/api/cve',
                 destination: '/reference/api/cve-database',
                 permanent: true,
