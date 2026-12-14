@@ -1,6 +1,6 @@
 ---
 title: Create a GitHub App for Self-Hosted DevGuard
-description: "Create your own GitHub App for a self-hosted DevGuard instance, configure the webhook URL and redirect URI, and connect it to the API and web frontend."
+description: "Create your own GitHub App for a self-hosted DevGuard instance, configure the webhook URL and callback URL, and connect it to the API and web frontend."
 seo:
   robots: index,follow
   og:
@@ -19,6 +19,8 @@ import { Callout, DocSteps as Steps } from '@document-writing-tools/kernux-theme
 
 DevGuard uses a GitHub App to create and update issues in your repositories and to receive events like closed issues or `/accept` comments. The public `devguard-bot` app only works with app.devguard.org, because GitHub sends its webhooks and setup redirects to fixed URLs. A self-hosted instance needs its own GitHub App.
 
+The same GitHub App can also handle login with GitHub. Then you only manage one app for both the integration and the login.
+
 ## Prerequisites
 
 - A running self-hosted DevGuard instance, for example [deployed with Helm](/how-to-guides/administration/deploy-with-helm)
@@ -35,7 +37,7 @@ Open [github.com/settings/apps/new](https://github.com/settings/apps/new) for a 
 | --- | --- |
 | GitHub App name | A unique name, for example `company-devguard`. You need this name later. |
 | Homepage URL | `https://devguard.example.com` |
-| Redirect URI | `https://devguard.example.com/gh` |
+| Callback URL | `https://devguard.example.com/gh` |
 | Request user authorization (OAuth) during installation | Enabled |
 | Webhook Active | Enabled |
 | Webhook URL | `https://api.devguard.example.com/api/v1/webhook/` |
@@ -44,16 +46,23 @@ Open [github.com/settings/apps/new](https://github.com/settings/apps/new) for a 
 Set these permissions and events:
 
 - **Repository permissions:** Issues `Read and write`, Metadata `Read-only`
+- **Account permissions:** Email addresses `Read-only`, only needed if you [use the app for login](#use-the-app-for-login-optional)
 - **Subscribe to events:** `Issues`, `Issue comment`
+
+To also use the app for login, click on `Add Callback URL` and add `https://devguard.example.com/self-service/methods/oidc/callback/github` as the second callback URL.
 
 Click on `Create GitHub App`.
 
 <Callout type="info">
-  The Redirect URI points to the web frontend, the Webhook URL points to the API. If both are mixed up, the installation fails with `App Installation failed`.
+  The Callback URL points to the web frontend, the Webhook URL points to the API. If both are mixed up, the installation fails with `App Installation failed`.
 </Callout>
 
 <Callout type="warning">
-  `Request user authorization (OAuth) during installation` must be enabled. DevGuard uses the authorization to verify that the user who finishes the installation has access to it on GitHub. Without it, every installation fails. You don't need a Setup URL, GitHub redirects to the Redirect URI after the installation.
+  `https://devguard.example.com/gh` must be the first callback URL. After the installation, GitHub always redirects to the first one.
+</Callout>
+
+<Callout type="warning">
+  `Request user authorization (OAuth) during installation` must be enabled. DevGuard uses the authorization to verify that the user who finishes the installation has access to it on GitHub. Without it, every installation fails. You don't need a Setup URL, GitHub redirects to the Callback URL after the installation.
 </Callout>
 
 GitHub opens the `General` page of your new app. Note the `App ID` and the `Client ID`, you need both later.
@@ -117,6 +126,35 @@ Without Helm, set these environment variables instead:
 | API | `GITHUB_CLIENT_SECRET` | The client secret |
 | Web | `DEVGUARD_GITHUB_APP_NAME` | The app name |
 
+### Use the App for Login (optional)
+
+DevGuard handles login through Ory Kratos. Kratos reads the client secret from the key `secret`, so store it again for Kratos:
+
+```bash {ignore}
+kubectl create secret generic github-login-client-secret \
+  --from-literal=secret=<your-client-secret> \
+  -n devguard
+```
+
+Add the provider to your `values.yaml`:
+
+```yaml
+kratos:
+  oidc:
+    enabled: true
+    providers:
+      - id: github
+        provider: github-app
+        clientId: "<your-client-id>"
+        existingClientSecretName: github-login-client-secret
+```
+
+<Callout type="warning">
+  Use `provider: github-app` and don't set a `scope`. The `github` provider is meant for OAuth Apps and rejects the login, because tokens of a GitHub App carry no OAuth scopes. The `id` must stay `github`, it's part of the callback URL.
+</Callout>
+
+Without Helm, add `{"id":"github","provider":"github-app","client_id":"<your-client-id>","client_secret":"<your-client-secret>","mapper_url":"..."}` to `SELFSERVICE_METHODS_OIDC_CONFIG_PROVIDERS`, see [OIDC & Restricting Access](/how-to-guides/administration/restricting-access).
+
 ### Install the App
 
 Follow the [GitHub integration setup](/how-to-guides/integrations/github/setup-github-integration). The `Install GitHub App` button now opens your own app. After the installation, GitHub redirects you back to your DevGuard instance and the integration appears in the organization settings.
@@ -128,6 +166,8 @@ Follow the [GitHub integration setup](/how-to-guides/integrations/github/setup-g
 - **`bad_verification_code` in the API logs:** The OAuth code from GitHub is expired or was already used, for example because the `/gh` page was reloaded. Start the installation again from the organization settings.
 - **`GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET must be set` in the API logs:** The Client ID or the client secret is missing. Check the `values.yaml` or the environment variables of the API.
 - **`App Installation failed` right after the redirect:** `Request user authorization (OAuth) during installation` is disabled, so GitHub sends no code. Enable it in the settings of your GitHub App.
+- **Login error page instead of `/gh` after the installation:** The login callback URL is listed first. Move `https://devguard.example.com/gh` to the first position.
+- **Login with GitHub fails with a missing scope:** The Kratos provider is set to `github` instead of `github-app`.
 - **Redirect to app.devguard.org after the installation:** `web.githubAppName` isn't set, so the frontend still uses the public `devguard-bot` app. Uninstall that app from your GitHub account or organization and install your own app.
 
 ## Related Documentation
