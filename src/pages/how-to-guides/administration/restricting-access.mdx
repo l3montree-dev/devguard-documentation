@@ -170,6 +170,27 @@ kubectl create secret generic opencodeautosetup-appsecret \
   -n devguard
 ```
 
+### Label Login Buttons
+
+Each OIDC provider gets a button on the login page. Set `label` to control its text and icon, for example when you connect several GitLab instances:
+
+```yaml
+oidc:
+  enabled: true
+  providers:
+    - id: my-gitlab
+      provider: gitlab
+      label: "![](https://devguard.example.com/assets/provider-icons/gitlab.svg) ![](https://devguard.example.com/assets/provider-icons/gitlab_w.svg) My GitLab"
+      ...
+```
+
+- The text of the label is the button text. Without a label, the button shows the provider `id`.
+- A markdown image in the label becomes the button icon. A second image is used in dark mode.
+- Image URLs must be full `https://` URLs. Images on other hosts are allowed by the Content Security Policy of the web frontend.
+- DevGuard ships icons you can use at `https://<your-devguard-domain>/assets/provider-icons/`: `github.svg`, `github_w.svg`, `gitlab.svg`, `gitlab_w.svg`, `opencode.svg` and `opencode_w.svg` (`_w` is the white variant for dark mode).
+
+If you configure Kratos directly instead of with the Helm chart, set the same value as `label` on the provider in `selfservice.methods.oidc.config.providers`.
+
 ## Restricting User Registration
 
 To disable new user registration and restrict access to existing users or OIDC-authenticated users only, modify the Kratos configuration after deployment.
