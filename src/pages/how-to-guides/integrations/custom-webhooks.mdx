@@ -280,12 +280,6 @@ Every delivery payload sent by DevGuard is an HTTP `POST` with `Content-Type: ap
 | `ticketRangeCelExpression`                                                        | string \| null    | CEL rule for automatic ticket creation, if configured           |
 | `externalEntityProviderId` / `externalEntityId`                                   | string \| omitted | Present only for externally-synced assets                       |
 
-<Callout type="info">
-    `lastSecretScan`, `lastSastScan`, `lastScaScan`, `lastIacScan`,
-    `lastContainerScan`, and `lastDastScan` are also defined on this object
-    but are **not currently populated** by the webhook sender — expect `null`
-    for them in every delivery today.
-</Callout>
 
 ### `assetVersion` object
 
