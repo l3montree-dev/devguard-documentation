@@ -29,6 +29,7 @@ export default {
     slsa: { title: 'SLSA' },
     statistics: { title: 'Statistics' },
     system: { title: 'System' },
+    teams: { title: 'Teams' },
     vexrules: { title: 'VEXRules' },
     vulndb: { title: 'VulnDB' },
     vulnerabilities: { title: 'Vulnerabilities' },
