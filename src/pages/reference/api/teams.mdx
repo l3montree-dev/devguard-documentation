@@ -1,0 +1,37 @@
+---
+title: DevGuard Teams API — REST API Reference
+description: "Create teams in a DevGuard organization, manage their members and pending invitations, and grant a team the member or admin role on projects and assets."
+seo:
+  robots: index,follow
+  og:
+    image: /og-image.png
+    type: article
+  schema:
+    type: TechArticle
+  keyword_primary: DevGuard Teams API
+lang: en-US
+ignoreChecks: null
+---
+
+import ApiTagPage from '@/components/ApiTagPage'
+
+# DevGuard Teams API
+
+A team is a named group of people in an organization. Instead of granting access to each person one by one, you give a team a role on a project or an asset, and everyone in the team gets that access. This API creates and deletes teams, manages who belongs to them, and sets the role a team has on a project or asset.
+
+To add people to a team, send a list of `members`. Each entry has an `id` and a `type`: `user` for an existing member of the organization, or `invitation` for someone who has been invited but hasn't joined yet. Anyone you add must already be a member of the organization or have a pending invitation to it.
+
+A team's role on a project or asset is either `member` or `admin`. Setting a role replaces the one the team had before, and removing the team from a project or asset takes away the access it gave.
+
+---
+
+<ApiTagPage tag="Teams" />
+
+## Related Documentation
+
+- [Organizations API](/reference/api/organizations) — the organization that teams belong to
+- [Projects API](/reference/api/projects) — the projects you can give a team access to
+- [Assets API](/reference/api/assets) — the assets you can give a team access to
+- [Security Model](/explanations/architecture/security-model) — how roles and permissions work in DevGuard
+- [Use the DevGuard API](/getting-started/use-devguard-api) — authentication and conventions
+- [DevGuard API Reference](/reference)
