@@ -1,6 +1,7 @@
 import { API_BASE_URL } from '@/lib/fetcher'
 import type { IndexCVE } from '@/components/vulnerability-database/VulnIndexPage'
 import type { ParsedUrlQuery } from 'querystring'
+import { ecosystemSlug } from '@/lib/vuln-index-links'
 
 export const PAGE_SIZE = 100
 const MIN_ECOSYSTEM_CVE_COUNT = 100
@@ -67,6 +68,8 @@ export async function fetchIndexCVEs(
         description: item.description,
         datePublished: item.datePublished,
     }))
+
+    if (!search && cves.length === 0) throw new Error('No CVEs on this page')
 
     return { cves, total: data.total ?? 0, page, search, sort, dir }
 }
@@ -192,7 +195,7 @@ const fetchAllEcosystemLinks = createCachedFetcher(
 
             return ordered.map((key) => ({
                 label: key,
-                href: `/vulnerability-database/ecosystem/${encodeURIComponent(key)}/`,
+                href: `/vulnerability-database/ecosystem/${ecosystemSlug(key)}/`,
             }))
         } catch {
             return []
