@@ -22,6 +22,7 @@ export default {
     label: { title: 'Labels' },
     'license-risk': { title: 'License Risk' },
     logs: { title: 'Logs' },
+    mcp: { title: 'MCP' },
     organizations: { title: 'Organizations' },
     projects: { title: 'Projects' },
     scanning: { title: 'Scanning' },

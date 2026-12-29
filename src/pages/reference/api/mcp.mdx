@@ -1,0 +1,36 @@
+---
+title: DevGuard MCP API — REST API Reference
+description: "Reference for the DevGuard MCP endpoint. Send JSON-RPC messages over Streamable HTTP to connect AI assistants to your projects, assets and vulnerabilities."
+seo:
+  robots: index,follow
+  og:
+    image: /og-image.png
+    type: article
+  schema:
+    type: TechArticle
+  keyword_primary: DevGuard MCP API
+lang: en-US
+ignoreChecks: null
+---
+
+import ApiTagPage from '@/components/ApiTagPage'
+
+# DevGuard MCP API
+
+DevGuard has a built-in [Model Context Protocol](https://modelcontextprotocol.io) server. It is exposed as a single endpoint that accepts JSON-RPC messages over the Streamable HTTP transport, and AI assistants use it to browse your workspace, review findings, and triage risks.
+
+You rarely call this endpoint by hand, because an MCP client handles the protocol for you. Calling it directly is useful to check that a token works, for example by sending a `tools/list` request.
+
+The endpoint requires a symmetric Bearer token. Every tool call runs through the same access control as the rest of the API, so an assistant only sees and changes what the token allows. The server is stateless, so requests do not depend on an earlier session.
+
+---
+
+<ApiTagPage tag="MCP" />
+
+## Related Documentation
+
+- [DevGuard MCP Server](/how-to-guides/integrations/mcp-server) — client setup, token scopes, and self-hosting options
+- [Personal Access Tokens](/explanations/personal-access-token) — creating the Bearer token
+- [Vulnerabilities API](/reference/api/vulnerabilities) — the same findings over plain REST
+- [Use the DevGuard API](/getting-started/use-devguard-api) — authentication and conventions
+- [DevGuard API Reference](/reference)
