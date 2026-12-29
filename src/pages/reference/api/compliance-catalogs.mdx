@@ -1,6 +1,6 @@
 ---
 title: DevGuard Compliance Catalogs API — REST API Reference
-description: "List, activate, upload and remove the OSCAL control catalogs that DevGuard tracks compliance postures against at organization, project or asset level."
+description: "Manage which compliance catalogs apply in DevGuard. List, activate, upload and remove OSCAL control catalogs per organization, project and asset via REST."
 seo:
   robots: index,follow
   og:
@@ -17,11 +17,11 @@ import ApiTagPage from '@/components/ApiTagPage'
 
 # DevGuard Compliance Catalogs API
 
-A compliance catalog is a framework's list of controls, such as BSI IT-Grundschutz++, in OSCAL format. The catalogs that apply to a scope decide which controls show up as compliance postures there. This API lists those catalogs, activates or uploads one, and removes one again.
+A compliance catalog is a named, versioned set of framework controls, such as BSI IT-Grundschutz++ or the BSI supply-chain catalog. The catalogs that apply to a scope decide which controls show up in its compliance posture. This API lists the catalogs that apply to a scope, activates one of the catalogs DevGuard ships or uploads your own, and removes a catalog that no longer applies.
 
-To upload your own catalog, send its OSCAL JSON as `catalog`. The optional `name` defaults to the catalog's title, and it's the name you use to remove the catalog later.
+Catalogs use the OSCAL format, the same format DevGuard uses to export a system security plan. You can upload any framework that is published as an OSCAL catalog, not only the ones DevGuard ships.
 
-Catalogs can be set on an organization, a project or an asset. Activate a catalog where the framework applies: on the organization it covers everything beneath it, and on a project or asset it only covers that scope.
+Every operation is available at organization, project, and asset scope. Activate a catalog once for the whole organization, or only for the projects and assets it actually applies to.
 
 ---
 

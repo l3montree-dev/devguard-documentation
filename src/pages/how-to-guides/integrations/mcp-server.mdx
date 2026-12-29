@@ -1,6 +1,6 @@
 ---
 title: DevGuard MCP Server – Model Context Protocol Integration
-description: "Connect Claude and other MCP-compatible AI assistants to DevGuard — scan repositories, manage vulnerabilities, and triage risks directly from chat."
+description: "Connect Claude and other MCP-compatible AI assistants to DevGuard. Browse your workspace, assess vulnerabilities, and triage risks directly from chat."
 seo:
   robots: index,follow
   og:
@@ -14,15 +14,22 @@ ignoreChecks: null
 ---
 
 import { Callout } from '@document-writing-tools/kernux-theme'
-import { DocTabs as Tabs } from '@document-writing-tools/kernux-theme'
 
 # DevGuard MCP Server
 
 <Callout type="warning">
-  **Proof of Concept** This integration is not yet production-ready. It is intended for experimentation and feedback only. Share your thoughts in the [GitHub Discussion](https://github.com/l3montree-dev/devguard/discussions/1906).
+  **Experimental** This integration is intended for experimentation and feedback. Share your thoughts in the [GitHub Discussion](https://github.com/l3montree-dev/devguard/discussions/1906).
 </Callout>
 
-The DevGuard MCP Server is a [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that connects any MCP-compatible AI assistants directly to the DevGuard security platform. It lets your AI assistant scan repositories for vulnerabilities, manage security findings, and triage risks without leaving the chat.
+DevGuard has a built-in [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server. It connects MCP-compatible AI assistants such as Claude Code directly to DevGuard, so your assistant can browse your workspace, assess vulnerabilities, and triage risks without leaving the chat.
+
+The MCP server is part of the DevGuard API. There is nothing to install, your AI client connects to it over HTTP:
+
+```
+https://api.devguard.org/api/v1/mcp/
+```
+
+For a self-hosted instance, use `https://<your-devguard-api>/api/v1/mcp/`.
 
 ---
 
@@ -30,153 +37,120 @@ The DevGuard MCP Server is a [Model Context Protocol (MCP)](https://modelcontext
 
 | Capability | Details |
 |------------|---------|
-| Browse your workspace | List organizations, projects, and assets in DevGuard |
-| Run security scans | Dependency (SCA), secrets, SAST, IaC, and container image scans |
-| Upload documents | SBOM, SARIF, and VEX files |
-| Manage findings | List and assess vulnerabilities with CVE/CVSS/EPSS data |
-| Triage risks | Accept risks or mark findings as false positives with justification |
+| Browse your workspace | List organizations, projects, assets, and asset versions (branches and tags) |
+| Create resources | Create projects and assets |
+| Review findings | List dependency and first-party (SAST, secrets, IaC) vulnerabilities, paged and filtered by state. Fetch details including CVE, CVSS, EPSS, known exploits, dependency path, fix versions, and event history |
+| Triage risks | Accept a risk, or mark a finding as false positive with a justification and a VEX justification (e.g. `vulnerable_code_not_in_execute_path`) |
+| Document an analysis | Add a comment to a finding without changing its state |
+
+The assistant only sees and changes what your token is allowed to, every tool call runs through the same access control as the DevGuard API.
+
+Actions taken through the MCP server are marked in the DevGuard UI as **applied by an AI agent**, so reviewers can tell them apart from manual decisions.
 
 <Callout type="warning">
-  **Use with caution in production projects.** AI assistants can make mistakes  especially when assessing vulnerabilities. Any risk acceptance, false-positive marking, or finding management done through the MCP server should be reviewed by a human before it is treated as final. We strongly recommend against letting an AI assistant make security decisions in production environments without human review.
+  **Use with caution in production projects.** AI assistants can make mistakes, especially when assessing vulnerabilities. Any risk acceptance or false-positive marking done through the MCP server should be reviewed by a human before it is treated as final. If you are unsure, ask the assistant to only add its analysis as a comment.
+</Callout>
+
+<Callout type="default">
+  The MCP server does not run scans. Use the [DevGuard scanner](/reference/scanner/devguard-scanner) in your CI/CD pipeline to upload findings, then use the MCP server to work with them.
 </Callout>
 
 ---
 
 ## Requirements
 
-- A [DevGuard](https://devguard.org) account
-- A Personal Access Token (PAT) — see [Personal Access Tokens](/explanations/personal-access-token) for how to create one
-- Any MCP-compatible AI client: Claude Desktop, Claude Code (VS Code), Cursor, GitHub Copilot, Windsurf, or similar
+- A DevGuard account on [devguard.org](https://devguard.org) or a self-hosted instance
+- A **symmetric Bearer token** (`dvg_…`), see [Create a token](#create-a-token) below
+- An MCP client that supports remote servers over HTTP with custom headers, e.g. Claude Code
 
 ---
 
-## Installation
+## Create a token
 
-Download the latest binary for your platform from the [Releases page](https://github.com/l3montree-dev/devguard-mcp-server/releases):
+Create a [Personal Access Token](/explanations/personal-access-token) with the token type **Symmetric**. Asymmetric tokens are not supported by the MCP server.
 
-| Platform | File |
-|----------|------|
-| Linux amd64 | `devguard-mcp-linux-amd64` |
-| Linux arm64 | `devguard-mcp-linux-arm64` |
-| macOS amd64 | `devguard-mcp-darwin-amd64` |
-| macOS arm64 | `devguard-mcp-darwin-arm64` |
-| Windows amd64 | `devguard-mcp-windows-amd64.exe` |
-| Windows arm64 | `devguard-mcp-windows-arm64.exe` |
+The scopes define what the assistant can do:
 
-Make the binary executable on Linux and macOS:
+| Scope | Allows |
+|-------|--------|
+| `scan` | Browse your workspace and review findings (read only) |
+| `manage` | Additionally create projects and assets, accept risks, mark false positives, and add comments |
 
-```bash 
-chmod +x devguard-mcp-linux-amd64
-```
-
-### Build from source
-
-```bash 
-git clone https://github.com/l3montree-dev/devguard/mcp-server
-cd mcp-server
-go build -o devguard-mcp ./cmd/mcp-server
-```
-
----
-
-## Configuration
-
-The server is configured via environment variables:
-
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `DEVGUARD_PAT` | Yes | — | Your DevGuard Personal Access Token |
-| `DEVGUARD_API_URL` | No | `https://api.devguard.org/api/v1` | Custom API URL for self-hosted instances |
-
-You can pass these as environment variables directly in your client config.
+<Callout type="warning">
+  Your MCP client config contains the token in plain text. Do not commit it to a repository. Revoke the token in DevGuard to cut off the assistant's access immediately.
+</Callout>
 
 ---
 
 ## Setup
 
-<Tabs items={['Claude Desktop', 'Claude Code (VS Code)']}>
-  <Tabs.Tab>
-    ### Claude Desktop
+Every MCP client needs the same two things: the URL of the MCP server and an `Authorization` header with your token.
 
-    Add the following to your Claude Desktop config file:
+### Claude Code
 
-    - **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
-    - **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+Add the server via the Claude Code CLI:
 
-    ```json
-    {
-      "mcpServers": {
-        "devguard": {
-          "command": "/path/to/devguard-mcp",
-          "env": {
-            "DEVGUARD_PAT": "your-pat-here"
-          }
-        }
-      }
-    }
-    ```
+```bash
+claude mcp add --transport http devguard https://api.devguard.org/api/v1/mcp/ \
+  --header "Authorization: Bearer dvg_your-token"
+```
 
-    For a self-hosted DevGuard instance, also add `DEVGUARD_API_URL`:
+Verify the server is connected:
 
-    ```json
-    {
-      "mcpServers": {
-        "devguard": {
-          "command": "/path/to/devguard-mcp",
-          "env": {
-            "DEVGUARD_PAT": "your-pat-here",
-            "DEVGUARD_API_URL": "https://your-instance/api/v1"
-          }
-        }
-      }
-    }
-    ```
+```bash
+claude mcp list
+```
 
-    Restart Claude Desktop — the DevGuard tools will be available in your next conversation.
-  </Tabs.Tab>
+You should see `devguard` with the status `Connected`. The tools are available in your next Claude Code session.
 
-  <Tabs.Tab>
-    ### Claude Code (VS Code)
+### Other MCP clients
 
-    Add the server via the Claude Code CLI:
+Other clients work the same way: configure a remote server with transport type **Streamable HTTP** (sometimes just **HTTP**), the URL above, and the header `Authorization: Bearer dvg_your-token`. Refer to your client's MCP documentation for the exact config location.
 
-    ```bash 
-    claude mcp add devguard /path/to/devguard-mcp -e DEVGUARD_PAT=your-pat-here
-    ```
+---
 
-    Or add it manually to `~/.claude.json`:
 
-    ```json
-    {
-      "mcpServers": {
-        "devguard": {
-          "command": "/path/to/devguard-mcp",
-          "env": {
-            "DEVGUARD_PAT": "your-pat-here"
-          }
-        }
-      }
-    }
-    ```
+## Self-hosted instances
 
-    Verify the server was registered:
+The MCP server is enabled by default. Instance admins can configure it with environment variables:
 
-    ```bash 
-    claude mcp list
-    ```
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `MCP_ENABLED` | `true` | Set to `false` to disable the MCP endpoint |
+| `BEARER_TOKEN_AUTH_DISABLED` | `false` | When `true`, Bearer tokens are rejected instance-wide. This also disables the MCP server |
 
-    You should see `devguard` in the list. The tools will be available in your next Claude Code session.
-  </Tabs.Tab>
-</Tabs>
+The MCP server is stateless, so it works behind a load balancer with multiple API replicas without sticky sessions.
 
-<Callout type="default">
-  The same approach works for Cursor, GitHub Copilot, Windsurf, and any other MCP-compatible client refer to your client's MCP documentation for the exact config location.
-</Callout>
+---
+
+
+
+To check your token independently of the AI client:
+
+```bash
+curl -i -X POST https://api.devguard.org/api/v1/mcp/ \
+  -H "Authorization: Bearer dvg_your-token" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+A `200` response with a list of tools means the token works.
+
+---
+
+## Migrating from the standalone MCP server
+
+Earlier versions of this integration were a separate binary ([devguard-mcp-server](https://github.com/l3montree-dev/devguard-mcp-server)) that ran locally next to your AI client. It is replaced by the built-in server:
+
+- Remove the old `devguard-mcp` binary and its entry (`command`, `DEVGUARD_PAT`, `DEVGUARD_API_URL`) from your client config
+- Add the server again as described in [Setup](#setup). The standalone server used asymmetric tokens, which do not work here. Create a symmetric Bearer token
+- The scan tools of the standalone server are not part of the built-in server. Run scans with the [DevGuard scanner](/reference/scanner/devguard-scanner) instead
 
 ---
 
 ## Related
 
-- [Personal Access Tokens](/explanations/personal-access-token) — how to create and manage PATs
-- [GitHub Discussion](https://github.com/l3montree-dev/devguard/discussions/1906) — share feedback on the MCP server
-- [Installation](/getting-started/installation/) — how to install DevGuard
+- [Personal Access Tokens](/explanations/personal-access-token): how to create and manage tokens
+- [DevGuard scanner](/reference/scanner/devguard-scanner): run scans and upload findings
+- [GitHub Discussion](https://github.com/l3montree-dev/devguard/discussions/1906): share feedback on the MCP server
