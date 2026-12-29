@@ -53,13 +53,11 @@ export default function FAQSection({
                                 </span>
                             </button>
                         </dt>
-                        {open === i && (
-                            <dd className="mt-2 pr-12">
-                                <p className="text-muted-foreground text-sm">
-                                    {faq.answer}
-                                </p>
-                            </dd>
-                        )}
+                        <dd className="mt-2 pr-12" hidden={open !== i}>
+                            <p className="text-muted-foreground text-sm">
+                                {faq.answer}
+                            </p>
+                        </dd>
                     </div>
                 ))}
             </dl>
